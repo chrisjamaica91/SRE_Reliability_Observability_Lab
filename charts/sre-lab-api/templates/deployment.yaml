@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sre-lab-api.fullname" . }}
+  labels:
+    app: {{ .Values.appName }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.appName }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appName }}
+    spec:
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: APP_VERSION
+              value: "{{ .Values.env.appVersion }}"
+            - name: BASE_LATENCY_MS
+              value: "{{ .Values.env.baseLatencyMs | quote }}"
+          ports:
+            - containerPort: 80
+          resources:
+{{- toYaml .Values.resources | nindent 12 }}

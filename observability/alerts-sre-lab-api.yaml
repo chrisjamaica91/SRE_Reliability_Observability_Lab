@@ -1,0 +1,40 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sre-lab-api-rules
+  namespace: observability
+  labels:
+    # This MUST match the helm release label so kube-prometheus picks it up
+    release: kube-prometheus
+spec:
+  groups:
+    - name: sre-lab-api.rules
+      rules:
+        # 1) High 5xx error rate
+        - alert: SreLabHighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{route!="/metrics", status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total{route!="/metrics"}[5m]))
+            ) > 0.05
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High 5xx error rate on sre-lab-api"
+            description: "5xx error rate is > 5% for 1 minute."
+
+        # 2) High latency (p95)
+        - alert: SreLabHighLatencyP95
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum(rate(http_request_duration_seconds_bucket{route!="/metrics"}[5m])) by (le)
+            ) > 0.5
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High p95 latency on sre-lab-api"
+            description: "p95 latency > 500ms for 1 minute."

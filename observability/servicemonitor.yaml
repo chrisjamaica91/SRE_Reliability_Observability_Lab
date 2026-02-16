@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sre-lab-api
+  namespace: observability
+  labels:
+    release: kube-prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - sre-lab
+  selector:
+    matchLabels:
+      app: sre-lab-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
